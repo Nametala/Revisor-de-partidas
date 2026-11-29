@@ -3,6 +3,7 @@ import { classificationConfig } from '../config/classification.config'
 import type { EvalLine, PositionEval, Score } from '../engine/types'
 import { parseGame } from '../game/parse'
 import { classifyGame, classifyMove, toUci, type PlayedMove } from './classify'
+import type { OpeningBook } from '../openings/book'
 import { whiteWinProbability, winProbability } from './winProbability'
 
 const cp = (value: number): Score => ({ type: 'cp', value })
@@ -152,5 +153,41 @@ describe('classifyGame', () => {
       pos(line('g1f3', cp(30))),
     ]
     expect(classifyGame(moves, evals).map((c) => c!.category)).toEqual(['melhor', 'melhor'])
+  })
+})
+
+describe('livro (FR-009, FR-010)', () => {
+  const opening = { eco: 'C50', name: 'Italian Game' }
+  const bookOf = (...fens: string[]): OpeningBook => ({
+    lookup: (fen) => (fens.includes(fen) ? opening : undefined),
+  })
+
+  it('lance cuja posição está no livro é livro, mesmo se a avaliação for péssima', () => {
+    const before = pos(line('e2e4', cp(30)))
+    const after = pos(line('x', cp(900))) // brancas perderam a dama, mas é teoria
+    const moves = [{ ...white('a2a3'), fenAfter: 'F1' }]
+    const [result] = classifyGame(moves, [before, after], undefined, bookOf('F1'))
+    expect(result).toMatchObject({ category: 'livro', opening })
+    expect(result!.loss).not.toBeNull()
+  })
+
+  it('livro não precisa de avaliação: sem análise o lance já é livro, com perda nula', () => {
+    const moves = [{ ...white('e2e4'), fenAfter: 'F1' }, { ...black('e7e5'), fenAfter: 'F2' }]
+    const result = classifyGame(moves, [], undefined, bookOf('F1'))
+    expect(result[0]).toMatchObject({ category: 'livro', loss: null, best: null, played: null })
+    expect(result[1]).toBeNull() // fora do livro e sem avaliação
+  })
+
+  it('fora do livro, vale a classificação por perda', () => {
+    const before = pos(line('e2e4', cp(30)))
+    const moves = [{ ...white('e2e4'), fenAfter: 'F9' }]
+    const [result] = classifyGame(moves, [before, pos(line('x', cp(-30)))], undefined, bookOf('F1'))
+    expect(result!.category).toBe('melhor')
+    expect(result!.opening).toBeUndefined()
+  })
+
+  it('sem livro carregado, ninguém é livro', () => {
+    const moves = [{ ...white('e2e4'), fenAfter: 'F1' }]
+    expect(classifyGame(moves, [])[0]).toBeNull()
   })
 })

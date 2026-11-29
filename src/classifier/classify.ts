@@ -1,24 +1,32 @@
 import { classificationConfig, type ClassificationConfig } from '../config/classification.config'
 import type { PositionEval } from '../engine/types'
+import type { Opening, OpeningBook } from '../openings/book'
 import { winProbability, type Color } from './winProbability'
 
 /** Categorias que o classificador de perda produz (livro, ótimo e brilhante entram nos T7 e T8). */
 export type LossCategory = 'melhor' | 'excelente' | 'bom' | 'imprecisao' | 'erro' | 'capivarada'
 
+/** Livro tem precedência sobre as categorias de perda (FR-010); ótimo e brilhante entram no T8. */
+export type Category = 'livro' | LossCategory
+
 export interface PlayedMove {
   color: Color
   /** lance em notação UCI (ex.: e2e4, e7e8q) */
   uci: string
+  /** posição (FEN) depois do lance; necessária para reconhecer o livro */
+  fenAfter?: string
 }
 
 export interface Classification {
-  category: LossCategory
-  /** perda de chance de vitória do lance, de 0 a 1 */
-  loss: number
+  category: Category
+  /** perda de chance de vitória do lance, de 0 a 1; null quando não há avaliação (lance de livro sem análise) */
+  loss: number | null
   /** chance de vitória de quem jogou antes do melhor lance */
-  best: number
+  best: number | null
   /** chance de vitória de quem jogou depois do lance jogado */
-  played: number
+  played: number | null
+  /** abertura, quando o lance é de livro */
+  opening?: Opening
 }
 
 export function toUci(move: { from: string; to: string; promotion?: string }): string {
@@ -60,6 +68,16 @@ export function classifyMove(
   return { category: categoryFor(loss, isBest, config), loss, best, played }
 }
 
+function withBook(
+  base: Classification | null,
+  move: PlayedMove,
+  book: OpeningBook | undefined,
+): Classification | null {
+  const opening = book && move.fenAfter ? book.lookup(move.fenAfter) : undefined
+  if (!opening) return base
+  return { category: 'livro', loss: base?.loss ?? null, best: base?.best ?? null, played: base?.played ?? null, opening }
+}
+
 function categoryFor(loss: number, isBest: boolean, config: ClassificationConfig): LossCategory {
   const limits = config.maxLoss
   if (isBest) return 'melhor'
@@ -78,6 +96,7 @@ export function classifyGame(
   moves: PlayedMove[],
   evals: (PositionEval | undefined)[],
   config = classificationConfig,
+  book?: OpeningBook,
 ): (Classification | null)[] {
-  return moves.map((move, i) => classifyMove(move, evals[i], evals[i + 1], config))
+  return moves.map((move, i) => withBook(classifyMove(move, evals[i], evals[i + 1], config), move, book))
 }

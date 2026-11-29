@@ -6,6 +6,7 @@ import { strings } from '../strings.pt-BR'
 import { useAnalysis, type AnalysisServices } from '../analysis/useAnalysis'
 import { analysisConfig, type AnalysisMode } from '../config/classification.config'
 import { classifyGame, toUci } from '../classifier'
+import { loadBook, type OpeningBook } from '../openings/book'
 import { Board } from './Board'
 import { EvalBar } from './EvalBar'
 
@@ -25,6 +26,17 @@ export function GameView({ game, onBack, analysisServices }: GameViewProps) {
     }
   }, [game.pgn])
   const total = parsed?.moves.length ?? 0
+  const [book, setBook] = useState<OpeningBook | undefined>()
+  useEffect(() => {
+    let alive = true
+    loadBook().then(
+      (loaded) => alive && setBook(loaded),
+      () => undefined, // sem livro a classificação por perda continua funcionando
+    )
+    return () => {
+      alive = false
+    }
+  }, [])
   const [chosenMode, setChosenMode] = useState<AnalysisMode>(analysisConfig.defaultMode)
   const analysis = useAnalysis(game.id, parsed?.fens ?? null, chosenMode, analysisServices)
   const [ply, setPly] = useState(0)
@@ -57,8 +69,10 @@ export function GameView({ game, onBack, analysisServices }: GameViewProps) {
   const bottom = game.userColor
   const showBar = analysis.status === 'running' || analysis.evals.length > 0
   const classifications = classifyGame(
-    parsed.moves.map((m) => ({ color: m.color, uci: toUci(m) })),
+    parsed.moves.map((m) => ({ color: m.color, uci: toUci(m), fenAfter: m.fen })),
     analysis.evals,
+    undefined,
+    book,
   )
   const current = ply > 0 ? classifications[ply - 1] : null
   const top = bottom === 'white' ? 'black' : 'white'
@@ -151,8 +165,13 @@ export function GameView({ game, onBack, analysisServices }: GameViewProps) {
             )}
             {current && (
               <p data-testid="move-category">
-                {strings.analysis.moveCategory}: {strings.categories[current.category]} (
-                {strings.analysis.lossLabel(current.loss)})
+                {strings.analysis.moveCategory}: {strings.categories[current.category]}
+                {current.loss !== null && ` (${strings.analysis.lossLabel(current.loss)})`}
+              </p>
+            )}
+            {current?.opening && (
+              <p data-testid="opening-name">
+                {strings.analysis.opening}: {current.opening.name} ({current.opening.eco})
               </p>
             )}
           </div>

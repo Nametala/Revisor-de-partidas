@@ -42,6 +42,7 @@ export const strings = {
     result: { white: '1-0', black: '0-1', draw: '1/2' },
   },
   categories: {
+    livro: 'Livro',
     melhor: 'Melhor',
     excelente: 'Excelente',
     bom: 'Bom',
@@ -66,6 +67,7 @@ export const strings = {
     },
     evalNow: 'Avaliação',
     moveCategory: 'Lance',
+    opening: 'Abertura',
     lossLabel: (loss: number) => `perda de ${(loss * 100).toFixed(1)}% de chance`,
     mate: (n: number) => `Mate em ${Math.abs(n)}`,
   },

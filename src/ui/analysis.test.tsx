@@ -122,4 +122,12 @@ describe('análise na tela', () => {
     await waitFor(() => expect(screen.getByText(strings.analysis.done)).toBeInTheDocument())
     expect(screen.getByRole('img')).toHaveAccessibleName('Avaliação: +0.25')
   })
+
+  it('mostra livro e o nome da abertura nos primeiros lances, antes de qualquer análise', async () => {
+    render(<GameView game={game} onBack={() => {}} analysisServices={services().s} />)
+    await userEvent.click(screen.getByRole('button', { name: strings.nav.next }))
+    await waitFor(() => expect(screen.getByTestId('move-category')).toHaveTextContent(strings.categories.livro))
+    expect(screen.getByTestId('opening-name')).toHaveTextContent(strings.analysis.opening)
+    expect(screen.getByTestId('move-category')).not.toHaveTextContent('perda')
+  })
 })
