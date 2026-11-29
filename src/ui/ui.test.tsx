@@ -61,6 +61,20 @@ describe('GameView', () => {
     expect(screen.getByTestId('player-top')).toHaveTextContent('Jaackiechann (1172)')
   })
 
+  it('organiza a tela: barra ao lado do tabuleiro, nomes acima e abaixo, painel depois do tabuleiro', () => {
+    render(<GameView game={game()} onBack={() => {}} />)
+    const slot = screen.getByTestId('eval-slot')
+    const board = screen.getByTestId('board')
+    const row = slot.parentElement as HTMLElement
+    expect(row).toContainElement(board)
+    expect(slot.compareDocumentPosition(board) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const stage = row.parentElement as HTMLElement
+    expect(stage.firstElementChild).toBe(screen.getByTestId('player-top'))
+    expect(stage.lastElementChild).toBe(screen.getByTestId('player-bottom'))
+    const panel = screen.getByRole('group', { name: 'Navegação' }).parentElement as HTMLElement
+    expect(stage.compareDocumentPosition(panel) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
+
   it('inverte o tabuleiro quando o usuário joga de pretas', () => {
     const asBlack = normalizeGame(
       { ...blitzResigned, white: blitzResigned.black, black: blitzResigned.white },

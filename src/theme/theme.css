@@ -339,3 +339,8 @@ form button[type='submit'] {
     max-height: 40vh;
   }
 }
+
+/* destaque do último lance (vinha do tema marrom do chessground) */
+.cg-wrap square.last-move {
+  background-color: rgba(214, 162, 74, 0.5);
+}
