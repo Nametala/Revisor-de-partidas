@@ -61,19 +61,26 @@ export function GameView({ game, onBack }: GameViewProps) {
 
   return (
     <section className="game-view">
-      <button type="button" onClick={onBack}>
-        {strings.back}
-      </button>
-      <div className="game-main">
-        <div className="board-column">
+      <div className="game-grid">
+        <div className="game-left">
+          <button type="button" onClick={onBack}>
+            {strings.back}
+          </button>
+        </div>
+        <div className="stage">
           <div className="player player-top" data-testid="player-top">
             {label(top)}
           </div>
-          <Board
-            fen={parsed.fens[ply]}
-            orientation={bottom}
-            lastMove={move ? [move.from, move.to] : undefined}
-          />
+          <div className="board-row">
+            <div className="eval-slot" data-testid="eval-slot" aria-hidden="true" />
+            <div className="board-frame">
+              <Board
+                fen={parsed.fens[ply]}
+                orientation={bottom}
+                lastMove={move ? [move.from, move.to] : undefined}
+              />
+            </div>
+          </div>
           <div className="player player-bottom" data-testid="player-bottom">
             {label(bottom)}
           </div>

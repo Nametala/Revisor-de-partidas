@@ -1,0 +1,335 @@
+/* Identidade visual própria: grafite quente, madeira clássica e detalhes em latão. */
+:root {
+  color-scheme: dark;
+  --bg: #1d1a17;
+  --surface: #28231f;
+  --surface-2: #332c26;
+  --border: #4a3f35;
+  --text: #efe7da;
+  --muted: #a99e90;
+  --accent: #d6a24a;
+  --accent-ink: #20170a;
+  --wood-light: #e6c995;
+  --wood-dark: #8b5a35;
+  --wood-frame: #5a3921;
+  --panel-width: 320px;
+  --eval-width: 26px;
+  --gap: 16px;
+  font-family: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: radial-gradient(ellipse at top, #26211c 0%, var(--bg) 60%);
+  color: var(--text);
+  min-height: 100vh;
+}
+
+main {
+  max-width: 1600px;
+  margin: 0 auto;
+  padding: 12px 20px 24px;
+}
+
+h1 {
+  margin: 4px 0 16px;
+  font-size: 1.35rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-align: center;
+}
+
+h2 {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: none;
+}
+
+button,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 12px;
+  cursor: pointer;
+  min-height: 40px;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+input {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 8px 10px;
+  min-height: 40px;
+}
+
+[role='alert'] {
+  color: #f0b6a6;
+}
+
+/* busca */
+form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: end;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+form button[type='submit'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+/* lista de partidas */
+.game-list {
+  max-width: 760px;
+  margin: 0 auto;
+}
+
+.game-list ul {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+  display: grid;
+  gap: 6px;
+}
+
+.game-list li button {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  width: 100%;
+  text-align: left;
+  background: var(--surface);
+}
+
+.game-date {
+  color: var(--muted);
+}
+
+.game-opponent {
+  flex: 1 1 14rem;
+}
+
+.game-unsupported {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+/* tela da partida */
+.game-view {
+  --board: min(calc(100vh - 190px), calc(100vw - 2 * (var(--panel-width) + var(--gap) + var(--eval-width)) - 80px));
+}
+
+.game-grid {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: var(--gap);
+  align-items: start;
+}
+
+.game-left {
+  justify-self: start;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.board-row {
+  display: flex;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.eval-slot {
+  width: var(--eval-width);
+  border-radius: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.board-frame {
+  padding: 12px;
+  border-radius: 8px;
+  background:
+    repeating-linear-gradient(92deg, rgba(0, 0, 0, 0.1) 0 2px, rgba(255, 255, 255, 0.03) 2px 7px),
+    linear-gradient(135deg, #6b4428, var(--wood-frame));
+  box-shadow:
+    0 10px 30px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.board {
+  width: var(--board);
+  height: var(--board);
+}
+
+/* casas de madeira clara e escura, com veio sutil; a1 é escura */
+.cg-wrap cg-board {
+  background-color: var(--wood-light);
+  background-image:
+    repeating-linear-gradient(94deg, rgba(90, 50, 20, 0.07) 0 2px, rgba(0, 0, 0, 0) 2px 9px),
+    repeating-conic-gradient(var(--wood-dark) 0% 25%, var(--wood-light) 0% 50%);
+  background-size:
+    100% 100%,
+    25% 25%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+}
+
+.cg-wrap coords {
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+.cg-wrap coords.ranks coord:nth-child(odd),
+.cg-wrap coords.files coord:nth-child(odd) {
+  color: #e6c995;
+}
+
+.cg-wrap coords.ranks coord:nth-child(even),
+.cg-wrap coords.files coord:nth-child(even) {
+  color: #7a4c2a;
+}
+
+.player {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 4px;
+  font-weight: 600;
+  max-width: calc(var(--board) + var(--eval-width) + 8px + 24px);
+  margin-left: calc(var(--eval-width) + 8px);
+}
+
+.side-panel {
+  width: var(--panel-width);
+  max-height: calc(var(--board) + 24px);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.nav-buttons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.move-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  overflow-y: auto;
+  min-height: 0;
+}
+
+.move-list li {
+  display: grid;
+  grid-template-columns: 2.4rem 1fr 1fr;
+  gap: 4px;
+  margin-bottom: 2px;
+}
+
+.move-number {
+  color: var(--muted);
+  align-self: center;
+}
+
+.move-list button {
+  min-height: 32px;
+  padding: 4px 8px;
+  text-align: left;
+  background: transparent;
+  border-color: transparent;
+}
+
+.move-list button[aria-current='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+/* computador estreito, tablet e celular: painel abaixo do tabuleiro, barra ao lado do tabuleiro */
+@media (max-width: 1100px) {
+  main {
+    padding: 8px 10px 20px;
+  }
+
+  .game-view {
+    --board: min(calc(100vw - 20px - var(--eval-width) - 8px - 24px), 70vh);
+  }
+
+  .game-grid {
+    grid-template-columns: 1fr;
+    justify-items: center;
+  }
+
+  .game-left {
+    justify-self: center;
+  }
+
+  .board-frame {
+    padding: 8px;
+  }
+
+  .player {
+    max-width: none;
+    margin-left: 0;
+    width: calc(var(--board) + var(--eval-width) + 8px + 16px);
+  }
+
+  .side-panel {
+    width: min(100%, 640px);
+    max-height: none;
+  }
+
+  .move-list {
+    max-height: 40vh;
+  }
+}
