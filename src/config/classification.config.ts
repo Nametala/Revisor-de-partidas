@@ -30,3 +30,24 @@ export const analysisConfig = {
 export function engineKey(mode: AnalysisMode, config = analysisConfig): string {
   return `${config.engine.name}:mpv${config.engine.multiPv}:d${config.modes[mode].depth}`
 }
+
+/*
+ * Classificação dos lances. Hipóteses iniciais da spec (D-001), a calibrar no T13.
+ * Perda é medida em chance de vitória (0 a 1) em relação ao melhor lance do motor; o teste é "menor ou igual".
+ */
+export interface ClassificationConfig {
+  winProbabilityK: number
+  maxLoss: { excelente: number; bom: number; imprecisao: number; erro: number }
+}
+
+export const classificationConfig: ClassificationConfig = {
+  /** coeficiente da curva de chance de vitória: 1 / (1 + exp(-k * centipawns)) */
+  winProbabilityK: 0.00368208,
+  /** limites máximos de perda de cada categoria; acima do último é capivarada */
+  maxLoss: {
+    excelente: 0.02,
+    bom: 0.05,
+    imprecisao: 0.1,
+    erro: 0.2,
+  },
+}

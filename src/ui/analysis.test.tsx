@@ -36,7 +36,7 @@ describe('análise na tela', () => {
     render(<GameView game={game} onBack={() => {}} analysisServices={s} />)
     await userEvent.click(screen.getByRole('button', { name: strings.analysis.start }))
     await waitFor(() => expect(screen.getByText(strings.analysis.done)).toBeInTheDocument())
-    expect(screen.getByTestId('eval-now')).toHaveTextContent('+0.25')
+    expect(screen.getByTestId('eval-bar-text')).toHaveTextContent('+0.25')
     expect(release).toHaveBeenCalled()
     expect(dispose).toHaveBeenCalled()
   })
@@ -88,5 +88,38 @@ describe('análise na tela', () => {
     await userEvent.selectOptions(screen.getByLabelText(strings.analysis.modeLabel), 'profundo')
     expect(await screen.findByRole('button', { name: strings.analysis.start })).toBeInTheDocument()
     expect(screen.queryByText(strings.analysis.done)).toBeNull()
+  })
+
+  it('mostra a barra de avaliação e a categoria do lance depois da análise', async () => {
+    const { s } = services()
+    render(<GameView game={game} onBack={() => {}} analysisServices={s} />)
+    expect(screen.queryByTestId('eval-bar')).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: strings.analysis.start }))
+    await waitFor(() => expect(screen.getByText(strings.analysis.done)).toBeInTheDocument())
+    expect(screen.getByTestId('eval-bar-text')).toHaveTextContent('+0.25')
+    expect(screen.queryByTestId('move-category')).toBeNull() // posição inicial, sem lance jogado
+    await userEvent.click(screen.getByRole('button', { name: strings.nav.next }))
+    expect(screen.getByTestId('move-category')).toHaveTextContent(strings.analysis.moveCategory)
+  })
+
+  it('durante a análise, posição ainda não avaliada mostra calculando', async () => {
+    let release: () => void = () => {}
+    const gate = new Promise<void>((res) => (release = res))
+    let calls = 0
+    const { s } = services({
+      evaluate: async () => {
+        calls += 1
+        if (calls > 1) await gate
+        return [{ move: 'e2e4', score: { type: 'cp', value: 25 }, pv: ['e2e4'] }]
+      },
+    })
+    render(<GameView game={game} onBack={() => {}} analysisServices={s} />)
+    await userEvent.click(screen.getByRole('button', { name: strings.analysis.start }))
+    await waitFor(() => expect(screen.getByTestId('eval-bar-text')).toHaveTextContent('+0.25'))
+    await userEvent.click(screen.getByRole('button', { name: strings.nav.next }))
+    expect(screen.getByRole('img')).toHaveAccessibleName('Avaliação: calculando')
+    release()
+    await waitFor(() => expect(screen.getByText(strings.analysis.done)).toBeInTheDocument())
+    expect(screen.getByRole('img')).toHaveAccessibleName('Avaliação: +0.25')
   })
 })

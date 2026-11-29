@@ -5,19 +5,15 @@ import { parseGame } from '../game/parse'
 import { strings } from '../strings.pt-BR'
 import { useAnalysis, type AnalysisServices } from '../analysis/useAnalysis'
 import { analysisConfig, type AnalysisMode } from '../config/classification.config'
+import { classifyGame, toUci } from '../classifier'
 import { Board } from './Board'
+import { EvalBar } from './EvalBar'
 
 export interface GameViewProps {
   game: Game
   onBack: () => void
   /** serviços de análise; os testes injetam versões simuladas */
   analysisServices?: AnalysisServices
-}
-
-function formatScore(score: { type: 'cp' | 'mate'; value: number }): string {
-  if (score.type === 'mate') return strings.analysis.mate(score.value)
-  const pawns = (score.value / 100).toFixed(2)
-  return score.value > 0 ? `+${pawns}` : pawns
 }
 
 export function GameView({ game, onBack, analysisServices }: GameViewProps) {
@@ -59,6 +55,12 @@ export function GameView({ game, onBack, analysisServices }: GameViewProps) {
 
   const move = ply > 0 ? parsed.moves[ply - 1] : undefined
   const bottom = game.userColor
+  const showBar = analysis.status === 'running' || analysis.evals.length > 0
+  const classifications = classifyGame(
+    parsed.moves.map((m) => ({ color: m.color, uci: toUci(m) })),
+    analysis.evals,
+  )
+  const current = ply > 0 ? classifications[ply - 1] : null
   const top = bottom === 'white' ? 'black' : 'white'
   const label = (color: 'white' | 'black') => `${game[color].username} (${game[color].rating})`
 
@@ -84,7 +86,9 @@ export function GameView({ game, onBack, analysisServices }: GameViewProps) {
             {label(top)}
           </div>
           <div className="board-row">
-            <div className="eval-slot" data-testid="eval-slot" aria-hidden="true" />
+            <div className="eval-slot" data-testid="eval-slot">
+              {showBar && <EvalBar evaluation={analysis.evals[ply]} orientation={bottom} />}
+            </div>
             <div className="board-frame">
               <Board
                 fen={parsed.fens[ply]}
@@ -145,9 +149,10 @@ export function GameView({ game, onBack, analysisServices }: GameViewProps) {
                 )}
               </>
             )}
-            {analysis.evals[ply] && analysis.evals[ply].lines[0] && (
-              <p data-testid="eval-now">
-                {strings.analysis.evalNow}: {formatScore(analysis.evals[ply].lines[0].score)}
+            {current && (
+              <p data-testid="move-category">
+                {strings.analysis.moveCategory}: {strings.categories[current.category]} (
+                {strings.analysis.lossLabel(current.loss)})
               </p>
             )}
           </div>

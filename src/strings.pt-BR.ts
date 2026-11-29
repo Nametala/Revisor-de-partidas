@@ -35,6 +35,20 @@ export const strings = {
     unknown: 'Algo deu errado. Tente de novo.',
   },
   retry: 'Tentar de novo',
+  evalBar: {
+    label: 'Avaliação',
+    calculating: 'Avaliação: calculando',
+    calculatingShort: '...',
+    result: { white: '1-0', black: '0-1', draw: '1/2' },
+  },
+  categories: {
+    melhor: 'Melhor',
+    excelente: 'Excelente',
+    bom: 'Bom',
+    imprecisao: 'Imprecisão',
+    erro: 'Erro',
+    capivarada: 'Capivarada',
+  },
   analysis: {
     start: 'Analisar partida',
     resume: 'Continuar análise',
@@ -51,6 +65,8 @@ export const strings = {
       unknown: 'A análise falhou. Tente de novo.',
     },
     evalNow: 'Avaliação',
+    moveCategory: 'Lance',
+    lossLabel: (loss: number) => `perda de ${(loss * 100).toFixed(1)}% de chance`,
     mate: (n: number) => `Mate em ${Math.abs(n)}`,
   },
 } as const

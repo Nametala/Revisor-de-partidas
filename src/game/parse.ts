@@ -6,6 +6,8 @@ export interface ParsedMove {
   to: string
   /** quem jogou: 'w' ou 'b' */
   color: 'w' | 'b'
+  /** peça da promoção em minúscula (q, r, b, n), quando houver */
+  promotion?: string
   /** posição (FEN) depois do lance */
   fen: string
 }
@@ -38,6 +40,7 @@ export function parseGame(pgn: string): ParsedGame {
     from: m.from,
     to: m.to,
     color: m.color,
+    promotion: m.promotion,
     fen: m.after,
   }))
   return { startFen, moves, fens: [startFen, ...moves.map((m) => m.fen)] }
