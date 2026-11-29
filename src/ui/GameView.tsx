@@ -1,0 +1,122 @@
+import { useEffect, useMemo, useState } from 'react'
+import type { Game } from '../chesscom'
+import { stepPly } from '../game/nav'
+import { parseGame } from '../game/parse'
+import { strings } from '../strings.pt-BR'
+import { Board } from './Board'
+
+export interface GameViewProps {
+  game: Game
+  onBack: () => void
+}
+
+export function GameView({ game, onBack }: GameViewProps) {
+  const parsed = useMemo(() => {
+    try {
+      return game.pgn ? parseGame(game.pgn) : null
+    } catch {
+      return null
+    }
+  }, [game.pgn])
+  const total = parsed?.moves.length ?? 0
+  const [ply, setPly] = useState(0)
+
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key === 'ArrowLeft') setPly((p) => stepPly(p, -1, total))
+      else if (event.key === 'ArrowRight') setPly((p) => stepPly(p, 1, total))
+      else if (event.key === 'Home') setPly(0)
+      else if (event.key === 'End') setPly(total)
+      else return
+      event.preventDefault()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [total])
+
+  if (!parsed) {
+    return (
+      <section>
+        <button type="button" onClick={onBack}>
+          {strings.back}
+        </button>
+        <p role="alert">{strings.invalidPgn}</p>
+      </section>
+    )
+  }
+
+  const move = ply > 0 ? parsed.moves[ply - 1] : undefined
+  const bottom = game.userColor
+  const top = bottom === 'white' ? 'black' : 'white'
+  const label = (color: 'white' | 'black') => `${game[color].username} (${game[color].rating})`
+
+  const pairs: { number: number; white?: number; black?: number }[] = []
+  parsed.moves.forEach((m, i) => {
+    const index = i + 1
+    if (m.color === 'w') pairs.push({ number: pairs.length + 1, white: index })
+    else if (pairs.length > 0 && pairs[pairs.length - 1].black === undefined && pairs[pairs.length - 1].white === index - 1)
+      pairs[pairs.length - 1].black = index
+    else pairs.push({ number: pairs.length + 1, black: index })
+  })
+
+  return (
+    <section className="game-view">
+      <button type="button" onClick={onBack}>
+        {strings.back}
+      </button>
+      <div className="game-main">
+        <div className="board-column">
+          <div className="player player-top" data-testid="player-top">
+            {label(top)}
+          </div>
+          <Board
+            fen={parsed.fens[ply]}
+            orientation={bottom}
+            lastMove={move ? [move.from, move.to] : undefined}
+          />
+          <div className="player player-bottom" data-testid="player-bottom">
+            {label(bottom)}
+          </div>
+        </div>
+        <div className="side-panel">
+          <div className="nav-buttons" role="group" aria-label="Navegação">
+            <button type="button" onClick={() => setPly(0)} disabled={ply === 0}>
+              {strings.nav.start}
+            </button>
+            <button type="button" onClick={() => setPly((p) => stepPly(p, -1, total))} disabled={ply === 0}>
+              {strings.nav.previous}
+            </button>
+            <button type="button" onClick={() => setPly((p) => stepPly(p, 1, total))} disabled={ply === total}>
+              {strings.nav.next}
+            </button>
+            <button type="button" onClick={() => setPly(total)} disabled={ply === total}>
+              {strings.nav.end}
+            </button>
+          </div>
+          <h2>{strings.moveListTitle}</h2>
+          <ol className="move-list">
+            {pairs.map((pair) => (
+              <li key={pair.number}>
+                <span className="move-number">{pair.number}.</span>
+                {[pair.white, pair.black].map((index, slot) =>
+                  index === undefined ? (
+                    <span key={slot} />
+                  ) : (
+                    <button
+                      key={slot}
+                      type="button"
+                      aria-current={index === ply ? 'true' : undefined}
+                      onClick={() => setPly(index)}
+                    >
+                      {parsed.moves[index - 1].san}
+                    </button>
+                  ),
+                )}
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  )
+}

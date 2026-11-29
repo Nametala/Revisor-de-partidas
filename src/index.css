@@ -5,7 +5,40 @@
 
 body {
   margin: 0;
-  padding: 2rem;
+  padding: 1rem;
   background: #1b1b1f;
   color: #e6e6e6;
+}
+
+.board {
+  width: min(90vw, 480px);
+  aspect-ratio: 1;
+}
+
+.game-main {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+
+.game-list ul,
+.move-list {
+  list-style: none;
+  padding: 0;
+}
+
+.move-list li {
+  display: grid;
+  grid-template-columns: 2.5rem 1fr 1fr;
+}
+
+.move-list button[aria-current='true'] {
+  outline: 2px solid #8fbcff;
+}
+
+.game-list li button {
+  display: flex;
+  gap: 0.75rem;
+  width: 100%;
+  text-align: left;
 }
