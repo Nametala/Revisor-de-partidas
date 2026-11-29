@@ -42,9 +42,11 @@ export const strings = {
     result: { white: '1-0', black: '0-1', draw: '1/2' },
   },
   categories: {
+    brilhante: 'Brilhante',
+    excelente: 'Excelente',
     livro: 'Livro',
     melhor: 'Melhor',
-    excelente: 'Excelente',
+    otimo: 'Ótimo',
     bom: 'Bom',
     imprecisao: 'Imprecisão',
     erro: 'Erro',

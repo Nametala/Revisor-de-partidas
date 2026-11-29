@@ -8,6 +8,8 @@ export interface ParsedMove {
   color: 'w' | 'b'
   /** peça da promoção em minúscula (q, r, b, n), quando houver */
   promotion?: string
+  /** o lance captura uma peça (inclui en passant) */
+  capture: boolean
   /** posição (FEN) depois do lance */
   fen: string
 }
@@ -41,6 +43,7 @@ export function parseGame(pgn: string): ParsedGame {
     to: m.to,
     color: m.color,
     promotion: m.promotion,
+    capture: m.captured !== undefined,
     fen: m.after,
   }))
   return { startFen, moves, fens: [startFen, ...moves.map((m) => m.fen)] }

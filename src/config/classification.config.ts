@@ -37,7 +37,25 @@ export function engineKey(mode: AnalysisMode, config = analysisConfig): string {
  */
 export interface ClassificationConfig {
   winProbabilityK: number
-  maxLoss: { excelente: number; bom: number; imprecisao: number; erro: number }
+  /** limites máximos de perda; acima do último é capivarada */
+  maxLoss: { otimo: number; bom: number; imprecisao: number; erro: number }
+  /** excelente: o lance do motor é o único bom, com folga sobre o segundo melhor */
+  great: {
+    /** diferença mínima de chance de vitória entre a primeira e a segunda linha */
+    minGap: number
+    /** perda do lance anterior do adversário a partir da qual capturar não conta como excelente */
+    opponentMistakeLoss: number
+  }
+  brilliant: {
+    /** perda máxima do lance (precisa ser um dos melhores) */
+    maxLoss: number
+    /** material mínimo entregue (peão 1, cavalo e bispo 3, torre 5, dama 9) ao fim da linha principal */
+    minSacrifice: number
+    /** o brilhante não vale se a melhor alternativa já tem chance igual ou maior que esta (já estava ganho) */
+    maxAlternativeChance: number
+    /** chance mínima de quem jogou depois do lance (sacrifício de quem já está perdido não é brilhante) */
+    minChanceAfter: number
+  }
 }
 
 export const classificationConfig: ClassificationConfig = {
@@ -45,9 +63,19 @@ export const classificationConfig: ClassificationConfig = {
   winProbabilityK: 0.00368208,
   /** limites máximos de perda de cada categoria; acima do último é capivarada */
   maxLoss: {
-    excelente: 0.02,
+    otimo: 0.02,
     bom: 0.05,
     imprecisao: 0.1,
     erro: 0.2,
+  },
+  great: {
+    minGap: 0.1,
+    opponentMistakeLoss: 0.1,
+  },
+  brilliant: {
+    maxLoss: 0.02,
+    minSacrifice: 2,
+    maxAlternativeChance: 0.9,
+    minChanceAfter: 0.5,
   },
 }

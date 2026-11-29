@@ -1,13 +1,15 @@
 import { classificationConfig, type ClassificationConfig } from '../config/classification.config'
 import type { PositionEval } from '../engine/types'
 import type { Opening, OpeningBook } from '../openings/book'
+import { isBrilliant } from './brilliant'
+import { isGreat } from './great'
 import { winProbability, type Color } from './winProbability'
 
 /** Categorias que o classificador de perda produz (livro, ótimo e brilhante entram nos T7 e T8). */
-export type LossCategory = 'melhor' | 'excelente' | 'bom' | 'imprecisao' | 'erro' | 'capivarada'
+export type LossCategory = 'melhor' | 'otimo' | 'bom' | 'imprecisao' | 'erro' | 'capivarada'
 
-/** Livro tem precedência sobre as categorias de perda (FR-010); ótimo e brilhante entram no T8. */
-export type Category = 'livro' | LossCategory
+/** Ordem de precedência (FR-010): livro, brilhante, excelente, melhor, ótimo, bom, imprecisão, erro, capivarada. */
+export type Category = 'livro' | 'brilhante' | 'excelente' | LossCategory
 
 export interface PlayedMove {
   color: Color
@@ -15,6 +17,10 @@ export interface PlayedMove {
   uci: string
   /** posição (FEN) depois do lance; necessária para reconhecer o livro */
   fenAfter?: string
+  /** posição (FEN) antes do lance; necessária para reconhecer o brilhante */
+  fenBefore?: string
+  /** o lance captura uma peça */
+  capture?: boolean
 }
 
 export interface Classification {
@@ -53,7 +59,9 @@ export function classifyMove(
   move: PlayedMove,
   before: PositionEval | undefined,
   after: PositionEval | undefined,
-  config = classificationConfig,
+  config: ClassificationConfig = classificationConfig,
+  /** perda do lance anterior (do adversário), quando conhecida */
+  previousLoss?: number | null,
 ): Classification | null {
   if (!before || !after || before.terminal || before.lines.length === 0) return null
 
@@ -65,7 +73,12 @@ export function classifyMove(
 
   const loss = Math.max(0, best - played)
   const isBest = before.lines[0].move === move.uci
-  return { category: categoryFor(loss, isBest, config), loss, best, played }
+  const category: Category = isBrilliant(move, before, loss, played, config)
+    ? 'brilhante'
+    : isGreat(move, before, isBest, previousLoss, config)
+      ? 'excelente'
+      : categoryFor(loss, isBest, config)
+  return { category, loss, best, played }
 }
 
 function withBook(
@@ -81,7 +94,7 @@ function withBook(
 function categoryFor(loss: number, isBest: boolean, config: ClassificationConfig): LossCategory {
   const limits = config.maxLoss
   if (isBest) return 'melhor'
-  if (loss <= limits.excelente) return 'excelente'
+  if (loss <= limits.otimo) return 'otimo'
   if (loss <= limits.bom) return 'bom'
   if (loss <= limits.imprecisao) return 'imprecisao'
   if (loss <= limits.erro) return 'erro'
@@ -98,5 +111,10 @@ export function classifyGame(
   config = classificationConfig,
   book?: OpeningBook,
 ): (Classification | null)[] {
-  return moves.map((move, i) => withBook(classifyMove(move, evals[i], evals[i + 1], config), move, book))
+  const results: (Classification | null)[] = []
+  moves.forEach((move, i) => {
+    const previousLoss = i > 0 ? (results[i - 1]?.loss ?? null) : null
+    results.push(withBook(classifyMove(move, evals[i], evals[i + 1], config, previousLoss), move, book))
+  })
+  return results
 }

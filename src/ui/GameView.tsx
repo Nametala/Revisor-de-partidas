@@ -69,7 +69,13 @@ export function GameView({ game, onBack, analysisServices }: GameViewProps) {
   const bottom = game.userColor
   const showBar = analysis.status === 'running' || analysis.evals.length > 0
   const classifications = classifyGame(
-    parsed.moves.map((m) => ({ color: m.color, uci: toUci(m), fenAfter: m.fen })),
+    parsed.moves.map((m, i) => ({
+      color: m.color,
+      uci: toUci(m),
+      fenAfter: m.fen,
+      fenBefore: parsed.fens[i],
+      capture: m.capture,
+    })),
     analysis.evals,
     undefined,
     book,

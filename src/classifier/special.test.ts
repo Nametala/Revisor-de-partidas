@@ -1,0 +1,154 @@
+import { Chess } from 'chess.js'
+import { describe, expect, it } from 'vitest'
+import { classificationConfig } from '../config/classification.config'
+import type { EvalLine, PositionEval, Score } from '../engine/types'
+import { classifyGame, classifyMove, type PlayedMove } from './classify'
+import { sacrificedMaterial } from './material'
+
+const cp = (value: number): Score => ({ type: 'cp', value })
+const line = (move: string, score: Score, pv: string[] = [move]): EvalLine => ({ move, score, pv })
+const pos = (...lines: EvalLine[]): PositionEval => ({ fen: 'x', depth: 12, lines })
+const quietAfter = pos(line('x', cp(0)))
+
+function fenAfter(moves: string): string {
+  const chess = new Chess()
+  for (const san of moves.split(' ')) chess.move(san)
+  return chess.fen()
+}
+
+// Posição de Légal: depois de 1.e4 e5 2.Nf3 d6 3.Bc4 Bg4 4.Nc3 g6, brancas jogam 5.Nxe5 (dama de graça, mate em 3)
+const LEGAL = fenAfter('e4 e5 Nf3 d6 Bc4 Bg4 Nc3 g6')
+const LEGAL_PV = ['f3e5', 'g4d1', 'c4f7', 'e8e7', 'c3d5']
+
+describe('sacrificedMaterial', () => {
+  it('sacrifício de dama com mate (Légal): déficit máximo de 8 (dama contra um peão)', () => {
+    expect(sacrificedMaterial(LEGAL, 'w', LEGAL_PV)).toBe(8)
+  })
+  it('troca igual não é sacrifício', () => {
+    const fen = fenAfter('e4 e5 Nf3 Nc6 Bb5 a6') // Bxc6 dxc6 Nxe5 ...
+    expect(sacrificedMaterial(fen, 'w', ['b5c6', 'd7c6', 'd2d3'])).toBe(0)
+  })
+  it('linha só de capturas não permite concluir', () => {
+    expect(sacrificedMaterial(LEGAL, 'w', ['f3e5', 'g4d1'])).toBeNull()
+  })
+  it('linha com lance ilegal devolve null', () => {
+    expect(sacrificedMaterial(LEGAL, 'w', ['a1a8'])).toBeNull()
+  })
+})
+
+describe('brilhante', () => {
+  const legalMove: PlayedMove = { color: 'w', uci: 'f3e5', fenBefore: LEGAL, capture: true }
+  const legalBefore = pos(line('f3e5', { type: 'mate', value: 3 }, LEGAL_PV), line('d2d4', cp(60)))
+
+  it('sacrifício de dama que leva a mate é brilhante, mesmo com o mate já visto antes do lance', () => {
+    expect(classifyMove(legalMove, legalBefore, quietAfter)).toMatchObject({ category: 'brilhante', loss: 0 })
+  })
+
+  it('não vale se a melhor alternativa já estava ganhando', () => {
+    const before = pos(line('f3e5', { type: 'mate', value: 3 }, LEGAL_PV), line('d2d4', cp(900)))
+    expect(classifyMove(legalMove, before, quietAfter)!.category).not.toBe('brilhante')
+  })
+
+  it('não vale sem sacrifício de material', () => {
+    const before = pos(line('f3e5', cp(150), ['f3e5']), line('d2d4', cp(60)))
+    expect(classifyMove({ ...legalMove, uci: 'f3e5' }, before, quietAfter)!.category).not.toBe('brilhante')
+  })
+
+  it('não vale se o lance perde mais que o limite ou deixa quem joga pior', () => {
+    // joga d2d4 (segunda linha) quando o sacrifício com mate era o melhor: perda de 0,44
+    const before = pos(line('f3e5', { type: 'mate', value: 3 }, LEGAL_PV), line('d2d4', cp(60), ['d2d4', 'g4d1', 'c4f7', 'e8e7']))
+    expect(classifyMove({ ...legalMove, uci: 'd2d4', capture: false }, before, quietAfter)!.category).not.toBe('brilhante')
+
+    const losing = pos(line('f3e5', cp(-300), LEGAL_PV), line('d2d4', cp(-310)))
+    expect(classifyMove(legalMove, losing, quietAfter)!.category).not.toBe('brilhante') // 0,25 de chance
+  })
+
+  it('sem a posição antes do lance ou fora das duas linhas, nunca é brilhante', () => {
+    expect(classifyMove({ ...legalMove, fenBefore: undefined }, legalBefore, quietAfter)!.category).not.toBe('brilhante')
+    expect(classifyMove({ ...legalMove, uci: 'a2a3' }, legalBefore, quietAfter)!.category).not.toBe('brilhante')
+  })
+
+  it('só uma linha: não há alternativa, então não é brilhante', () => {
+    const before = pos(line('f3e5', { type: 'mate', value: 3 }, LEGAL_PV))
+    expect(classifyMove(legalMove, before, quietAfter)!.category).toBe('melhor')
+  })
+
+  it('partida real (chess.com: 19...Nxh2 é brilhante): cavalo por peão na linha guardada, alternativa ainda não decisiva', () => {
+    const fenBefore = '1r4k1/p1p3bp/2p1p1p1/3pP1B1/3P2n1/1PP2r2/P6P/RN3RK1 b - - 1 19'
+    const before = pos(
+      line('g4h2', cp(-377), ['g4h2', 'f1f2', 'f3g3', 'g1h2', 'g3g5', 'b3b4', 'g5f5', 'f2f5']),
+      line('f3d3', cp(-365), ['f3d3', 'b3b4', 'g7h6', 'g5h6', 'g4h6', 'f1f6', 'd3d1', 'g1f2']),
+    )
+    const move: PlayedMove = { color: 'b', uci: 'g4h2', fenBefore, capture: true }
+    expect(classifyMove(move, before, quietAfter)).toMatchObject({ category: 'brilhante' })
+  })
+})
+
+describe('excelente (lance único)', () => {
+  const unique = pos(line('e2e4', cp(200)), line('d2d4', cp(-100)))
+
+  it('o lance do motor com a segunda linha muito pior é excelente', () => {
+    expect(classifyMove({ color: 'w', uci: 'e2e4' }, unique, quietAfter)!.category).toBe('excelente')
+  })
+
+  it('segunda linha próxima: é só melhor (partida real, 15...fxe5, diferença de 0,04)', () => {
+    const before = pos(
+      line('f6e5', cp(-187), ['f6e5', 'd4e5', 'g4e3', 'f3e3', 'f5f4', 'b1d2', 'f4e3', 'e1e3']),
+      line('g4e3', cp(-140), ['g4e3', 'e1e3', 'f6e5']),
+    )
+    const move: PlayedMove = {
+      color: 'b',
+      uci: 'f6e5',
+      capture: true,
+      fenBefore: '1r3rk1/p1p1p1bp/2p2pp1/3pPq2/3P1Pn1/1PP1BQ2/P5PP/RN2R1K1 b - - 0 15',
+    }
+    expect(classifyMove(move, before, quietAfter)!.category).toBe('melhor')
+  })
+
+  it('capturar a peça que o adversário acabou de entregar não é excelente', () => {
+    const move: PlayedMove = { color: 'w', uci: 'e2e4', capture: true }
+    expect(classifyMove(move, unique, quietAfter, classificationConfig, 0.25)!.category).toBe('melhor')
+    // sem erro do adversário, a mesma captura continua excelente
+    expect(classifyMove(move, unique, quietAfter, classificationConfig, 0.02)!.category).toBe('excelente')
+  })
+
+  it('lance único que não é captura continua excelente depois de um erro do adversário', () => {
+    const move: PlayedMove = { color: 'w', uci: 'e2e4', capture: false }
+    expect(classifyMove(move, unique, quietAfter, classificationConfig, 0.25)!.category).toBe('excelente')
+  })
+
+  it('o lance jogado precisa ser o do motor; só um lance legal não conta', () => {
+    expect(classifyMove({ color: 'w', uci: 'd2d4' }, unique, quietAfter)!.category).not.toBe('excelente')
+    const forced = pos(line('e2e4', cp(200)))
+    expect(classifyMove({ color: 'w', uci: 'e2e4' }, forced, quietAfter)!.category).toBe('melhor')
+  })
+
+  it('excelente-segunda-linha (partida real, 26...Be3+) fica em bom: o motor lite não vê lance único', () => {
+    const before = pos(line('f8a8', cp(-395)), line('h6e3', cp(-351)))
+    expect(classifyMove({ color: 'b', uci: 'h6e3' }, before, quietAfter)!.category).toBe('bom')
+  })
+})
+
+describe('precedência', () => {
+  it('livro vence brilhante, e brilhante vence excelente', () => {
+    const before = pos(line('f3e5', { type: 'mate', value: 3 }, LEGAL_PV), line('d2d4', cp(-100)))
+    const move: PlayedMove = { color: 'w', uci: 'f3e5', fenBefore: LEGAL, fenAfter: 'F', capture: true }
+    // a posição seria excelente (lance único) e também brilhante: vale brilhante
+    expect(classifyMove(move, before, quietAfter)!.category).toBe('brilhante')
+    const book = { lookup: () => ({ eco: 'C00', name: 'Teste' }) }
+    expect(classifyGame([move], [before, quietAfter], undefined, book)[0]!.category).toBe('livro')
+  })
+
+  it('classifyGame passa a perda do lance anterior para o excelente', () => {
+    const e1 = pos(line('e2e4', cp(0)), line('d2d4', cp(-5)))
+    const e2 = pos(line('e7e5', cp(-300)), line('d7d5', cp(300))) // brancas erraram: pretas ganham
+    const e3 = quietAfter
+    const moves: PlayedMove[] = [
+      { color: 'w', uci: 'a2a3' }, // erro do branco
+      { color: 'b', uci: 'e7e5', capture: true }, // captura depois do erro: melhor, não excelente
+    ]
+    const result = classifyGame(moves, [e1, e2, e3])
+    expect(result[0]!.loss).toBeGreaterThan(0.1)
+    expect(result[1]!.category).toBe('melhor')
+  })
+})
