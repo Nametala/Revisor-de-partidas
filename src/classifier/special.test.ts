@@ -173,3 +173,49 @@ describe('precedência', () => {
     expect(result[1]!.category).toBe('melhor')
   })
 })
+
+describe('brilhante: falsos positivos da partida real 188217219294 (o chess.com marcou só 19...Nxh2)', () => {
+  const real = (fenBefore: string, color: 'w' | 'b', first: string, firstPv: string, firstScore: number, second: string, secondPv: string, secondScore: number) => {
+    const before = pos(
+      line(first, cp(firstScore), firstPv.split(' ')),
+      line(second, cp(secondScore), secondPv.split(' ')),
+    )
+    return { before, move: { color, uci: first, fenBefore, capture: false } as PlayedMove }
+  }
+
+  it('6.Bb5: a troca de bispos na linha principal não é sacrifício', () => {
+    const { before, move } = real(
+      'r2qk1nr/ppp1ppbp/2n3p1/3pPb2/3P4/2P2N2/PP3PPP/RNBQKB1R w KQkq - 1 6',
+      'w', 'f1b5', 'f1b5 d8d7 b1d2 a7a6 b5a4 b7b5 a4c2 f5c2 d1c2 c6d8', 115,
+      'b1d2', 'b1d2 f7f6 f1b5 f5d7 d2b3 c6e5 d4e5 d7b5 f3d4 b5d7 e5e6', 119,
+    )
+    expect(classifyMove(move, before, quietAfter)!.category).not.toBe('brilhante')
+  })
+
+  it('10.O-O: trocas de peão e de torre na linha principal não são sacrifício', () => {
+    const { before, move } = real(
+      'r3k2r/p1pqp1bp/2p2ppn/3pPb2/3P1P1N/2P5/PP4PP/RNBQK2R w KQkq - 1 10',
+      'w', 'e1g1', 'e1g1 c6c5 b1d2 c5d4 c3d4 f6e5 f4e5 e8g8 d2b3 f5g4 d1e1 f8f1 e1f1', 42,
+      'b1d2', 'b1d2 c6c5 h4f5 h6f5 d2f3 c5d4 c3d4 a8c8 e1g1 e8g8 g2g4 f5h6 h2h3 h6f7 c1e3 c8b8', 39,
+    )
+    expect(classifyMove(move, before, quietAfter)!.category).not.toBe('brilhante')
+  })
+
+  it('17...Rxf3: o bispo entregue em h6 é recapturado na mesma casa', () => {
+    const { before, move } = real(
+      '1r3rk1/p1p1p1bp/2p3p1/3pP3/3P2n1/1PP1BP2/P6P/RN2R1K1 b - - 0 17',
+      'b', 'f8f3', 'f8f3 e3d2 g7h6 b3b4 b8f8 d2h6 g4h6', -382,
+      'g4e3', 'g4e3 e1e3 g7h6 e3d3 f8f5 g1g2 b8f8 b3b4 h6f4 b1d2 f4d2 d3d2 f5f3 d2c2', -125,
+    )
+    expect(classifyMove({ ...move, capture: true }, before, quietAfter)!.category).not.toBe('brilhante')
+  })
+
+  it('30...Bf2+: a troca de bispo por torre e a recaptura não são sacrifício', () => {
+    const { before, move } = real(
+      '6k1/2p5/2p1p1p1/2BpP2p/3P2nN/1PP1b1K1/7r/5R2 b - - 3 30',
+      'b', 'e3f2', 'e3f2 f1f2 h2f2 h4g6 g8f7 g6e7 f2c2 g3h4 g4f2 h4h5 c2c3', -415,
+      'h2f2', 'h2f2 f1f2 e3f2 g3h3 f2h4 h3h4 g8f7 c5b4 g4f2 b4a5 f2e4 c3c4 c6c5 c4d5', -364,
+    )
+    expect(classifyMove(move, before, quietAfter)!.category).not.toBe('brilhante')
+  })
+})

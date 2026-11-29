@@ -16,10 +16,12 @@ export function materialBalance(chess: Chess, color: Color): number {
 
 /**
  * Material entregue por quem joga ao seguir a linha principal: o maior déficit de saldo, em relação
- * ao saldo antes do lance, nas posições logo depois de cada resposta do adversário. Assim uma troca
- * (captura e recaptura) dá 0 e uma peça entregue que depois rende outra captura ainda conta.
- * A última resposta do adversário é ignorada se for captura, porque a linha pode ter sido cortada
- * antes da recaptura. Devolve null se não sobra nenhuma posição para medir ou se um lance é ilegal.
+ * ao saldo antes do lance, nas posições logo depois de cada resposta do adversário.
+ * Não conta a resposta do adversário que é uma captura recapturada na mesma casa no lance seguinte
+ * (uma troca, não um sacrifício), nem a última resposta quando é captura (a linha pode ter sido
+ * cortada antes da recaptura). Assim uma troca dá 0, e uma peça entregue que depois rende outra
+ * captura em outra casa ainda conta. Devolve null se não sobra nenhuma posição para medir ou se um
+ * lance é ilegal.
  */
 export function sacrificedMaterial(fenBefore: string, color: Color, pv: string[]): number | null {
   const chess = new Chess(fenBefore)
@@ -35,11 +37,12 @@ export function sacrificedMaterial(fenBefore: string, color: Color, pv: string[]
       return null
     }
     const opponentReplied = i % 2 === 1
-    const cutMidExchange = i === pv.length - 1 && captured
-    if (opponentReplied && !cutMidExchange) {
-      const deficit = before - materialBalance(chess, color)
-      worst = worst === null ? deficit : Math.max(worst, deficit)
-    }
+    if (!opponentReplied) continue
+    const next = pv[i + 1]
+    const unresolvedCapture = captured && (next === undefined || next.slice(2, 4) === uci.slice(2, 4))
+    if (unresolvedCapture) continue
+    const deficit = before - materialBalance(chess, color)
+    worst = worst === null ? deficit : Math.max(worst, deficit)
   }
   return worst
 }
