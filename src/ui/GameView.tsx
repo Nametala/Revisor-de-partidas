@@ -8,7 +8,10 @@ import { analysisConfig, type AnalysisMode } from '../config/classification.conf
 import { classifyGame, toUci } from '../classifier'
 import { loadBook, type OpeningBook } from '../openings/book'
 import { Board } from './Board'
+import { CategoryIcon } from './CategoryIcon'
 import { EvalBar } from './EvalBar'
+import { ModeSelector } from './ModeSelector'
+import { MoveList } from './MoveList'
 
 export interface GameViewProps {
   game: Game
@@ -84,15 +87,6 @@ export function GameView({ game, onBack, analysisServices }: GameViewProps) {
   const top = bottom === 'white' ? 'black' : 'white'
   const label = (color: 'white' | 'black') => `${game[color].username} (${game[color].rating})`
 
-  const pairs: { number: number; white?: number; black?: number }[] = []
-  parsed.moves.forEach((m, i) => {
-    const index = i + 1
-    if (m.color === 'w') pairs.push({ number: pairs.length + 1, white: index })
-    else if (pairs.length > 0 && pairs[pairs.length - 1].black === undefined && pairs[pairs.length - 1].white === index - 1)
-      pairs[pairs.length - 1].black = index
-    else pairs.push({ number: pairs.length + 1, black: index })
-  })
-
   return (
     <section className="game-view">
       <div className="game-grid">
@@ -114,6 +108,7 @@ export function GameView({ game, onBack, analysisServices }: GameViewProps) {
                 fen={parsed.fens[ply]}
                 orientation={bottom}
                 lastMove={move ? [move.from, move.to] : undefined}
+                badge={move && current ? { square: move.to, category: current.category } : undefined}
               />
             </div>
           </div>
@@ -146,16 +141,7 @@ export function GameView({ game, onBack, analysisServices }: GameViewProps) {
               </>
             ) : (
               <>
-                <label>
-                  {strings.analysis.modeLabel}
-                  <select value={chosenMode} onChange={(e) => setChosenMode(e.target.value as AnalysisMode)}>
-                    {(Object.keys(strings.analysis.modes) as AnalysisMode[]).map((m) => (
-                      <option key={m} value={m}>
-                        {strings.analysis.modes[m]}
-                      </option>
-                    ))}
-                  </select>
-                </label>
+                <ModeSelector mode={chosenMode} onChange={setChosenMode} />
                 {analysis.status === 'done' ? (
                   <p role="status">{strings.analysis.done}</p>
                 ) : (
@@ -171,7 +157,8 @@ export function GameView({ game, onBack, analysisServices }: GameViewProps) {
             )}
             {current && (
               <p data-testid="move-category">
-                {strings.analysis.moveCategory}: {strings.categories[current.category]}
+                {strings.analysis.moveCategory}: <CategoryIcon category={current.category} size={16} />{' '}
+                {strings.categories[current.category]}
                 {current.loss !== null && ` (${strings.analysis.lossLabel(current.loss)})`}
               </p>
             )}
@@ -182,27 +169,12 @@ export function GameView({ game, onBack, analysisServices }: GameViewProps) {
             )}
           </div>
           <h2>{strings.moveListTitle}</h2>
-          <ol className="move-list">
-            {pairs.map((pair) => (
-              <li key={pair.number}>
-                <span className="move-number">{pair.number}.</span>
-                {[pair.white, pair.black].map((index, slot) =>
-                  index === undefined ? (
-                    <span key={slot} />
-                  ) : (
-                    <button
-                      key={slot}
-                      type="button"
-                      aria-current={index === ply ? 'true' : undefined}
-                      onClick={() => setPly(index)}
-                    >
-                      {parsed.moves[index - 1].san}
-                    </button>
-                  ),
-                )}
-              </li>
-            ))}
-          </ol>
+          <MoveList
+            moves={parsed.moves}
+            categories={classifications.map((c) => c?.category)}
+            ply={ply}
+            onSelect={setPly}
+          />
         </div>
       </div>
     </section>
