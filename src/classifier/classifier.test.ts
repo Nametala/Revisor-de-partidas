@@ -50,11 +50,11 @@ describe('classifyMove', () => {
     expect(classifyMove(white('e2e4'), before, after)).toMatchObject({ category: 'melhor', loss: 0 })
   })
 
-  it('segundo lance do motor usa a nota da própria linha: perda pequena é ótimo', () => {
+  it('segundo lance do motor usa a nota da própria linha: perda pequena é bom', () => {
     const before = pos(line('e2e4', cp(30)), line('d2d4', cp(20)))
     const after = pos(line('d7d5', cp(500))) // ignorada, pois o lance jogado é uma das linhas
     const result = classifyMove(white('d2d4'), before, after)!
-    expect(result.category).toBe('otimo')
+    expect(result.category).toBe('bom')
     expect(result.loss).toBeCloseTo(whiteWinProbability(cp(30)) - whiteWinProbability(cp(20)), 10)
   })
 
@@ -67,7 +67,7 @@ describe('classifyMove', () => {
   it('percorre bom, imprecisão, erro e capivarada conforme a perda', () => {
     const before = pos(line('e2e4', cp(0)), line('d2d4', cp(-5)))
     const category = (after: number) => classifyMove(white('a2a3'), before, pos(line('x', cp(after))))!.category
-    expect(category(-10)).toBe('otimo') // perda de 0,0092
+    expect(category(-10)).toBe('bom') // perda de 0,0092, sem categoria própria
     expect(category(-44)).toBe('bom') // perda de cerca de 0,04
     expect(category(-76)).toBe('imprecisao') // cerca de 0,07
     expect(category(-168)).toBe('erro') // cerca de 0,15
@@ -75,23 +75,23 @@ describe('classifyMove', () => {
   })
 
   it('o limite é "menor ou igual": perda exatamente no limite fica na categoria mais branda', () => {
-    const config = { ...classificationConfig, maxLoss: { otimo: 0.25, bom: 0.5, imprecisao: 0.75, erro: 1 } }
+    const config = { ...classificationConfig, maxLoss: { bom: 0.25, imprecisao: 0.5, erro: 0.75 } }
     const before = pos(line('e2e4', cp(0)))
     const after = pos(line('x', cp(0)))
-    // sem perda e com lance fora das linhas: ótimo
-    expect(classifyMove(white('a2a3'), before, after, config)!.category).toBe('otimo')
-    // perda 0,25 exata (50% para 25%): precisa cair em ótimo
+    // sem perda e com lance fora das linhas: bom
+    expect(classifyMove(white('a2a3'), before, after, config)!.category).toBe('bom')
+    // perda 0,25 exata (50% para 25%): precisa cair em bom
     const exact = { ...config, winProbabilityK: Math.log(3) / 100 }
     const result = classifyMove(white('a2a3'), before, pos(line('x', cp(-100))), exact)!
     expect(result.loss).toBeCloseTo(0.25, 10)
-    expect(result.category).toBe('otimo')
+    expect(result.category).toBe('bom')
   })
 
   it('ganho inesperado não gera perda negativa', () => {
     const before = pos(line('e2e4', cp(50)))
     const result = classifyMove(white('a2a3'), before, pos(line('x', cp(400))))!
     expect(result.loss).toBe(0)
-    expect(result.category).toBe('otimo')
+    expect(result.category).toBe('bom')
   })
 
   it('pretas: usa a perspectiva de quem jogou', () => {
@@ -139,7 +139,7 @@ describe('classifyGame', () => {
     )
     const all = classifyGame(moves, evals)
     expect(all).toHaveLength(6)
-    for (const c of all) expect(['melhor', 'otimo', 'bom', 'imprecisao', 'erro', 'capivarada']).toContain(c!.category)
+    for (const c of all) expect(['melhor', 'bom', 'imprecisao', 'erro', 'capivarada']).toContain(c!.category)
 
     const partial = classifyGame(moves, evals.slice(0, 3))
     expect(partial.map((c) => c !== null)).toEqual([true, true, false, false, false, false])

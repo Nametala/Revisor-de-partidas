@@ -46,7 +46,6 @@ export const strings = {
     excelente: 'Excelente',
     livro: 'Livro',
     melhor: 'Melhor',
-    otimo: 'Ótimo',
     bom: 'Bom',
     imprecisao: 'Imprecisão',
     erro: 'Erro',

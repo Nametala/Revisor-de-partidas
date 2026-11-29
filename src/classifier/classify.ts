@@ -5,10 +5,10 @@ import { isBrilliant } from './brilliant'
 import { isGreat } from './great'
 import { winProbability, type Color } from './winProbability'
 
-/** Categorias que o classificador de perda produz (livro, ótimo e brilhante entram nos T7 e T8). */
-export type LossCategory = 'melhor' | 'otimo' | 'bom' | 'imprecisao' | 'erro' | 'capivarada'
+/** Categorias que dependem só da perda de chance (livro, brilhante e excelente têm regras próprias). */
+export type LossCategory = 'melhor' | 'bom' | 'imprecisao' | 'erro' | 'capivarada'
 
-/** Ordem de precedência (FR-010): livro, brilhante, excelente, melhor, ótimo, bom, imprecisão, erro, capivarada. */
+/** Ordem de precedência (FR-010): livro, brilhante, excelente, melhor, bom, imprecisão, erro, capivarada. */
 export type Category = 'livro' | 'brilhante' | 'excelente' | LossCategory
 
 export interface PlayedMove {
@@ -94,7 +94,6 @@ function withBook(
 function categoryFor(loss: number, isBest: boolean, config: ClassificationConfig): LossCategory {
   const limits = config.maxLoss
   if (isBest) return 'melhor'
-  if (loss <= limits.otimo) return 'otimo'
   if (loss <= limits.bom) return 'bom'
   if (loss <= limits.imprecisao) return 'imprecisao'
   if (loss <= limits.erro) return 'erro'

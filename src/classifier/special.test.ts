@@ -87,6 +87,27 @@ describe('brilhante', () => {
 describe('excelente (lance único)', () => {
   const unique = pos(line('e2e4', cp(200)), line('d2d4', cp(-100)))
 
+  it('leva o jogo para o seu lado: salvar uma posição ruim também conta', () => {
+    const saving = pos(line('e2e4', cp(0)), line('d2d4', cp(-200)))
+    expect(classifyMove({ color: 'w', uci: 'e2e4' }, saving, quietAfter)!.category).toBe('excelente')
+  })
+
+  it('posição já perdida: o lance único que continua perdendo não é excelente', () => {
+    const lost = pos(line('e2e4', cp(-300)), line('d2d4', cp(-700)))
+    expect(classifyMove({ color: 'w', uci: 'e2e4' }, lost, quietAfter)!.category).toBe('melhor')
+  })
+
+  it('posição ganha em que o segundo lance também ganha: não era o único com esse efeito', () => {
+    const winning = pos(line('e2e4', cp(400)), line('d2d4', cp(120)))
+    expect(classifyMove({ color: 'w', uci: 'e2e4' }, winning, quietAfter)!.category).toBe('melhor')
+  })
+
+  it('lance forçado (um só lance legal) não conta', () => {
+    const fenBefore = 'k7/8/8/8/8/8/6q1/7K w - - 0 1' // só Kxg2 é legal
+    const before = pos(line('h1g2', cp(0)), line('h1h2', cp(-900)))
+    expect(classifyMove({ color: 'w', uci: 'h1g2', fenBefore, capture: true }, before, quietAfter)!.category).toBe('melhor')
+  })
+
   it('o lance do motor com a segunda linha muito pior é excelente', () => {
     expect(classifyMove({ color: 'w', uci: 'e2e4' }, unique, quietAfter)!.category).toBe('excelente')
   })

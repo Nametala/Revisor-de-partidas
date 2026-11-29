@@ -15,8 +15,6 @@ const glyph: Record<Category, ReactNode> = {
       <circle cx="10" cy="10" r="2" />
     </>
   ),
-  // seta para cima
-  otimo: <path d="M10 4 15 10h-3.2v5.5H8.2V10H5z" />,
   // marca de verificação
   bom: <path d="m5 10.4 1.6-1.6 2.3 2.3 4.6-4.6L15.1 8.1 8.9 14.3z" />,
   // livro aberto

@@ -5,7 +5,6 @@ export const categoryColor: Record<Category, string> = {
   brilhante: '#3fd0c9',
   excelente: '#9ccc3c',
   melhor: '#6fae4a',
-  otimo: '#8fd19a',
   bom: '#9aa69c',
   livro: '#c49a6c',
   imprecisao: '#e3c04a',
