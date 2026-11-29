@@ -158,12 +158,12 @@ form button[type='submit'] {
 
 /* tela da partida */
 .game-view {
-  --board: min(calc(100vh - 190px), calc(100cqw - 2 * (var(--panel-width) + var(--gap) + var(--eval-width) + 12px) - 24px));
+  --board: min(calc(100vh - 190px), calc(100cqw - var(--panel-width) - 2 * var(--gap) - var(--eval-width) - 8px - 24px - 40px));
 }
 
 .game-grid {
   display: grid;
-  grid-template-columns: 1fr auto 1fr;
+  grid-template-columns: minmax(0, 1fr) auto minmax(var(--panel-width), 1fr);
   gap: var(--gap);
   align-items: start;
 }
