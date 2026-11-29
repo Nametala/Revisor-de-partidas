@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+import { render, screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+import type { AnalysisServices } from '../analysis/useAnalysis'
+import { normalizeGame } from '../chesscom'
+import { blitzResigned } from '../chesscom/__fixtures__/games'
+import { EngineError, type Engine } from '../engine/types'
+import { MemoryStore } from '../store'
+import { strings } from '../strings.pt-BR'
+import { GameView } from './GameView'
+
+vi.mock('./Board', () => ({ Board: () => <div data-testid="board" /> }))
+
+const game = normalizeGame(blitzResigned, 'arn982')
+
+function services(engine: Partial<Engine> = {}, store = new MemoryStore()) {
+  const release = vi.fn()
+  const dispose = vi.fn()
+  const s: AnalysisServices = {
+    createEngine: async () => ({
+      evaluate: async () => [{ move: 'e2e4', score: { type: 'cp', value: 25 }, pv: ['e2e4'] }],
+      stop: () => {},
+      dispose,
+      ...engine,
+    }),
+    store,
+    keepAwake: () => release,
+  }
+  return { s, release, dispose, store }
+}
+
+describe('análise na tela', () => {
+  it('analisa a partida, mostra a avaliação do lance e libera motor e tela', async () => {
+    const { s, release, dispose } = services()
+    render(<GameView game={game} onBack={() => {}} analysisServices={s} />)
+    await userEvent.click(screen.getByRole('button', { name: strings.analysis.start }))
+    await waitFor(() => expect(screen.getByText(strings.analysis.done)).toBeInTheDocument())
+    expect(screen.getByTestId('eval-now')).toHaveTextContent('+0.25')
+    expect(release).toHaveBeenCalled()
+    expect(dispose).toHaveBeenCalled()
+  })
+
+  it('cancelar interrompe e permite continuar', async () => {
+    let reject: (e: Error) => void = () => {}
+    const { s } = services({
+      evaluate: () => new Promise((_res, rej) => (reject = rej)),
+      stop: () => reject(new EngineError('aborted', 'x')),
+    })
+    render(<GameView game={game} onBack={() => {}} analysisServices={s} />)
+    await userEvent.click(screen.getByRole('button', { name: strings.analysis.start }))
+    await userEvent.click(await screen.findByRole('button', { name: strings.analysis.cancel }))
+    await waitFor(() => expect(screen.getByText(strings.analysis.cancelled)).toBeInTheDocument())
+    expect(screen.getByRole('button', { name: strings.analysis.start })).toBeInTheDocument()
+  })
+
+  it('mostra mensagem quando o motor falha ao carregar', async () => {
+    const s: AnalysisServices = {
+      createEngine: async () => {
+        throw new EngineError('load', 'x')
+      },
+      store: new MemoryStore(),
+      keepAwake: () => () => {},
+    }
+    render(<GameView game={game} onBack={() => {}} analysisServices={s} />)
+    await userEvent.click(screen.getByRole('button', { name: strings.analysis.start }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(strings.analysis.errors.load)
+  })
+
+  it('ao reabrir a partida já analisada, mostra concluída sem rodar o motor', async () => {
+    const first = services()
+    const { unmount } = render(<GameView game={game} onBack={() => {}} analysisServices={first.s} />)
+    await userEvent.click(screen.getByRole('button', { name: strings.analysis.start }))
+    await waitFor(() => expect(screen.getByText(strings.analysis.done)).toBeInTheDocument())
+    unmount()
+
+    const createEngine = vi.fn()
+    render(<GameView game={game} onBack={() => {}} analysisServices={{ ...first.s, createEngine }} />)
+    await waitFor(() => expect(screen.getByText(strings.analysis.done)).toBeInTheDocument())
+    expect(createEngine).not.toHaveBeenCalled()
+  })
+})

@@ -35,6 +35,24 @@ export const strings = {
     unknown: 'Algo deu errado. Tente de novo.',
   },
   retry: 'Tentar de novo',
+  analysis: {
+    start: 'Analisar partida',
+    resume: 'Continuar análise',
+    cancel: 'Cancelar',
+    progress: (done: number, total: number) => `Analisando posição ${done} de ${total}`,
+    done: 'Análise concluída',
+    cancelled: 'Análise interrompida. O que já foi calculado fica guardado.',
+    modeLabel: 'Modo',
+    modes: { rapido: 'Rápido', profundo: 'Profundo' },
+    errors: {
+      load: 'Não foi possível iniciar o motor de análise.',
+      crash: 'O motor de análise parou de funcionar.',
+      timeout: 'O motor demorou demais em uma posição.',
+      unknown: 'A análise falhou. Tente de novo.',
+    },
+    evalNow: 'Avaliação',
+    mate: (n: number) => `Mate em ${Math.abs(n)}`,
+  },
 } as const
 
 export const outcomeLabel: Record<Outcome, string> = {

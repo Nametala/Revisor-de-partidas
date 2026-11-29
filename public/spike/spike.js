@@ -35,7 +35,7 @@ function waitFor(worker, token) {
 }
 
 async function runEngine(name, file, threads, fens, depths) {
-  const worker = new Worker('./engine/' + file)
+  const worker = new Worker('../engine/' + file)
   const t0 = performance.now()
   worker.postMessage('uci'); await waitFor(worker, 'uciok')
   worker.postMessage('setoption name MultiPV value 2')

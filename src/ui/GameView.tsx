@@ -3,14 +3,24 @@ import type { Game } from '../chesscom'
 import { stepPly } from '../game/nav'
 import { parseGame } from '../game/parse'
 import { strings } from '../strings.pt-BR'
+import { useAnalysis, type AnalysisServices } from '../analysis/useAnalysis'
+import { analysisConfig, type AnalysisMode } from '../config/classification.config'
 import { Board } from './Board'
 
 export interface GameViewProps {
   game: Game
   onBack: () => void
+  /** serviços de análise; os testes injetam versões simuladas */
+  analysisServices?: AnalysisServices
 }
 
-export function GameView({ game, onBack }: GameViewProps) {
+function formatScore(score: { type: 'cp' | 'mate'; value: number }): string {
+  if (score.type === 'mate') return strings.analysis.mate(score.value)
+  const pawns = (score.value / 100).toFixed(2)
+  return score.value > 0 ? `+${pawns}` : pawns
+}
+
+export function GameView({ game, onBack, analysisServices }: GameViewProps) {
   const parsed = useMemo(() => {
     try {
       return game.pgn ? parseGame(game.pgn) : null
@@ -19,6 +29,8 @@ export function GameView({ game, onBack }: GameViewProps) {
     }
   }, [game.pgn])
   const total = parsed?.moves.length ?? 0
+  const analysis = useAnalysis(game.id, parsed?.fens ?? null, analysisServices)
+  const [chosenMode, setChosenMode] = useState<AnalysisMode>(analysisConfig.defaultMode)
   const [ply, setPly] = useState(0)
 
   useEffect(() => {
@@ -99,6 +111,43 @@ export function GameView({ game, onBack }: GameViewProps) {
             <button type="button" onClick={() => setPly(total)} disabled={ply === total}>
               {strings.nav.end}
             </button>
+          </div>
+          <div className="analysis-box">
+            {analysis.status === 'running' ? (
+              <>
+                <p role="status">{strings.analysis.progress(analysis.evals.length, analysis.total)}</p>
+                <button type="button" onClick={analysis.cancel}>
+                  {strings.analysis.cancel}
+                </button>
+              </>
+            ) : analysis.status === 'done' ? (
+              <p role="status">{strings.analysis.done}</p>
+            ) : (
+              <>
+                <label>
+                  {strings.analysis.modeLabel}
+                  <select value={chosenMode} onChange={(e) => setChosenMode(e.target.value as AnalysisMode)}>
+                    {(Object.keys(strings.analysis.modes) as AnalysisMode[]).map((m) => (
+                      <option key={m} value={m}>
+                        {strings.analysis.modes[m]}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <button type="button" onClick={() => analysis.start(chosenMode)}>
+                  {analysis.evals.length > 0 ? strings.analysis.resume : strings.analysis.start}
+                </button>
+                {analysis.status === 'cancelled' && <p role="status">{strings.analysis.cancelled}</p>}
+                {analysis.status === 'error' && (
+                  <p role="alert">{strings.analysis.errors[analysis.failure ?? 'unknown']}</p>
+                )}
+              </>
+            )}
+            {analysis.evals[ply] && analysis.evals[ply].lines[0] && (
+              <p data-testid="eval-now">
+                {strings.analysis.evalNow}: {formatScore(analysis.evals[ply].lines[0].score)}
+              </p>
+            )}
           </div>
           <h2>{strings.moveListTitle}</h2>
           <ol className="move-list">
