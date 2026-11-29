@@ -205,6 +205,7 @@ form button[type='submit'] {
 .board {
   width: var(--board);
   height: var(--board);
+  overflow: hidden;
 }
 
 /* casas de madeira clara e escura, com veio sutil; a1 é escura */
