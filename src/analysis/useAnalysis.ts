@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { analysisConfig, engineKey, type AnalysisMode } from '../config/classification.config'
+import { engineKey, type AnalysisMode } from '../config/classification.config'
 import { createEngine } from '../engine'
 import { EngineError, type Engine, type PositionEval } from '../engine/types'
 import { MemoryStore, createStore, type Store } from '../store'
@@ -31,8 +31,7 @@ export interface UseAnalysis {
   /** posições avaliadas até agora, na ordem da partida */
   evals: PositionEval[]
   total: number
-  mode: AnalysisMode
-  start: (mode?: AnalysisMode) => void
+  start: () => void
   cancel: () => void
 }
 
@@ -40,12 +39,12 @@ export interface UseAnalysis {
 export function useAnalysis(
   gameId: string,
   fens: string[] | null,
+  mode: AnalysisMode,
   services: AnalysisServices = getDefaultServices(),
 ): UseAnalysis {
   const [status, setStatus] = useState<AnalysisStatus>('idle')
   const [failure, setFailure] = useState<AnalysisFailure | null>(null)
   const [evals, setEvals] = useState<PositionEval[]>([])
-  const [mode, setMode] = useState<AnalysisMode>(analysisConfig.defaultMode)
   const controller = useRef<AbortController | null>(null)
   const servicesRef = useRef(services)
   servicesRef.current = services
@@ -70,15 +69,14 @@ export function useAnalysis(
     }
     // gameId identifica a partida; fens deriva dela
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [gameId])
+  }, [gameId, mode])
 
   const start = useCallback(
-    (nextMode?: AnalysisMode) => {
+    () => {
       if (!fens || controller.current) return
-      const chosen = nextMode ?? mode
+      const chosen = mode
       const ctrl = new AbortController()
       controller.current = ctrl
-      setMode(chosen)
       setStatus('running')
       setFailure(null)
       const { createEngine: make, store, keepAwake: awake } = servicesRef.current
@@ -120,7 +118,7 @@ export function useAnalysis(
 
   const cancel = useCallback(() => controller.current?.abort(), [])
 
-  return { status, failure, evals, total, mode, start, cancel }
+  return { status, failure, evals, total, start, cancel }
 }
 
 export { engineKey }

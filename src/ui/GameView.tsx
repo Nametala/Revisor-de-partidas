@@ -29,8 +29,8 @@ export function GameView({ game, onBack, analysisServices }: GameViewProps) {
     }
   }, [game.pgn])
   const total = parsed?.moves.length ?? 0
-  const analysis = useAnalysis(game.id, parsed?.fens ?? null, analysisServices)
   const [chosenMode, setChosenMode] = useState<AnalysisMode>(analysisConfig.defaultMode)
+  const analysis = useAnalysis(game.id, parsed?.fens ?? null, chosenMode, analysisServices)
   const [ply, setPly] = useState(0)
 
   useEffect(() => {
@@ -120,8 +120,6 @@ export function GameView({ game, onBack, analysisServices }: GameViewProps) {
                   {strings.analysis.cancel}
                 </button>
               </>
-            ) : analysis.status === 'done' ? (
-              <p role="status">{strings.analysis.done}</p>
             ) : (
               <>
                 <label>
@@ -134,9 +132,13 @@ export function GameView({ game, onBack, analysisServices }: GameViewProps) {
                     ))}
                   </select>
                 </label>
-                <button type="button" onClick={() => analysis.start(chosenMode)}>
-                  {analysis.evals.length > 0 ? strings.analysis.resume : strings.analysis.start}
-                </button>
+                {analysis.status === 'done' ? (
+                  <p role="status">{strings.analysis.done}</p>
+                ) : (
+                  <button type="button" onClick={analysis.start}>
+                    {analysis.evals.length > 0 ? strings.analysis.resume : strings.analysis.start}
+                  </button>
+                )}
                 {analysis.status === 'cancelled' && <p role="status">{strings.analysis.cancelled}</p>}
                 {analysis.status === 'error' && (
                   <p role="alert">{strings.analysis.errors[analysis.failure ?? 'unknown']}</p>

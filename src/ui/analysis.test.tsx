@@ -79,4 +79,14 @@ describe('análise na tela', () => {
     await waitFor(() => expect(screen.getByText(strings.analysis.done)).toBeInTheDocument())
     expect(createEngine).not.toHaveBeenCalled()
   })
+
+  it('trocar o modo mostra o estado daquele modo e permite analisar de novo', async () => {
+    const { s } = services()
+    render(<GameView game={game} onBack={() => {}} analysisServices={s} />)
+    await userEvent.click(screen.getByRole('button', { name: strings.analysis.start }))
+    await waitFor(() => expect(screen.getByText(strings.analysis.done)).toBeInTheDocument())
+    await userEvent.selectOptions(screen.getByLabelText(strings.analysis.modeLabel), 'profundo')
+    expect(await screen.findByRole('button', { name: strings.analysis.start })).toBeInTheDocument()
+    expect(screen.queryByText(strings.analysis.done)).toBeNull()
+  })
 })
