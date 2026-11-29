@@ -79,9 +79,10 @@ async function main() {
   const depths = [12, 14, 16]
   const mt = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 2) >> 1))
   await runEngine('lite-single', 'stockfish-19-lite-single.js', 1, fens, depths)
-  if (self.crossOriginIsolated) await runEngine('lite-multi', 'stockfish-19-lite.js', mt, fens, depths)
+  if (self.crossOriginIsolated && document.getElementById('multi').checked) await runEngine('lite-multi', 'stockfish-19-lite.js', mt, fens, depths)
   result.done = true
   log('FIM')
+  const st = document.getElementById('status'); st.textContent = 'TERMINOU. Tire um print desta página inteira.'; st.style.color = '#6fdc6f'
 }
 
-document.getElementById('run').addEventListener('click', () => main().catch(e => { result.error = String(e); log('ERRO ' + e) }))
+document.getElementById('run').addEventListener('click', () => { document.getElementById('status').textContent = 'Rodando... não feche a aba'; return main().catch(e => { result.error = String(e); log('ERRO ' + e); document.getElementById('status').textContent = 'ERRO: ' + e }) })
